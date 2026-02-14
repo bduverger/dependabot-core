@@ -363,4 +363,70 @@ RSpec.describe Dependabot::Terraform::UpdateChecker do
       it { is_expected.to be(false) }
     end
   end
+
+  describe "#registry_client with replaces-base", :vcr do
+    let(:requirement) { "~> 2.0" }
+
+    context "when replaces-base is false" do
+      let(:source) do
+        {
+          type: "provider",
+          module_identifier: "hashicorp/aws"
+        }
+      end
+      let(:credentials) do
+        [
+          {
+            "type" => "terraform_registry",
+            "host" => "private-registry.io",
+            "token" => "test_token",
+            "replaces-base" => false
+          }
+        ]
+      end
+
+      it "uses the default registry" do
+        expect(checker.send(:registry_client).instance_variable_get(:@hostname))
+          .to eq("registry.terraform.io")
+      end
+    end
+
+    context "when replaces-base is true" do
+      let(:source) do
+        {
+          type: "provider",
+          module_identifier: "hashicorp/aws"
+        }
+      end
+      let(:credentials) do
+        [
+          {
+            "type" => "terraform_registry",
+            "host" => "private-registry.io",
+            "token" => "test_token",
+            "replaces-base" => true
+          }
+        ]
+      end
+
+      it "uses the private registry as the base registry" do
+        expect(checker.send(:registry_client).instance_variable_get(:@hostname))
+          .to eq("private-registry.io")
+      end
+    end
+
+    context "when no replaces-base credentials are provided" do
+      let(:source) do
+        {
+          type: "provider",
+          module_identifier: "hashicorp/aws"
+        }
+      end
+
+      it "uses the default registry" do
+        expect(checker.send(:registry_client).instance_variable_get(:@hostname))
+          .to eq("registry.terraform.io")
+      end
+    end
+  end
 end

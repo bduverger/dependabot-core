@@ -10,6 +10,7 @@ require "dependabot/terraform/requirements_updater"
 require "dependabot/terraform/requirement"
 require "dependabot/terraform/version"
 require "dependabot/terraform/registry_client"
+require "dependabot/terraform/utils/credentials_finder"
 
 module Dependabot
   module Terraform
@@ -109,7 +110,8 @@ module Dependabot
       def registry_client
         @registry_client ||= T.let(
           begin
-            hostname = dependency_source_details&.fetch(:registry_hostname)
+            hostname = dependency_source_details&.dig(:registry_hostname)
+            hostname ||= credentials_finder.base_registry
             RegistryClient.new(hostname: hostname, credentials: credentials)
           end,
           T.nilable(Dependabot::Terraform::RegistryClient)
@@ -255,6 +257,14 @@ module Dependabot
         return false if update_cooldown.nil?
 
         T.must(update_cooldown&.default_days).positive?
+      end
+
+      sig { returns(Utils::CredentialsFinder) }
+      def credentials_finder
+        @credentials_finder ||= T.let(
+          Utils::CredentialsFinder.new(credentials),
+          T.nilable(Utils::CredentialsFinder)
+        )
       end
     end
   end

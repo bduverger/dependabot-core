@@ -15,6 +15,7 @@ require "dependabot/errors"
 require "dependabot/terraform/file_selector"
 require "dependabot/terraform/registry_client"
 require "dependabot/terraform/package_manager"
+require "dependabot/terraform/utils/credentials_finder"
 
 module Dependabot
   module Terraform
@@ -246,7 +247,7 @@ module Dependabot
         matches = {} if matches.nil?
 
         [
-          matches[:hostname] || DEFAULT_REGISTRY,
+          matches[:hostname] || credentials_finder.base_registry,
           matches[:namespace] || DEFAULT_NAMESPACE,
           matches[:name] || name
         ]
@@ -259,7 +260,7 @@ module Dependabot
         if parts.count == 3
           {
             type: "registry",
-            registry_hostname: "registry.terraform.io",
+            registry_hostname: credentials_finder.base_registry,
             module_identifier: source_string.split("//").first
           }
         elsif parts.count == 4
@@ -467,6 +468,14 @@ module Dependabot
             version.match(Dependabot::Ecosystem::VersionManager::DEFAULT_VERSION_PATTERN)&.captures&.first
           end,
           T.nilable(String)
+        )
+      end
+
+      sig { returns(Utils::CredentialsFinder) }
+      def credentials_finder
+        @credentials_finder ||= T.let(
+          Utils::CredentialsFinder.new(credentials),
+          T.nilable(Utils::CredentialsFinder)
         )
       end
     end

@@ -1089,6 +1089,57 @@ RSpec.describe Dependabot::Terraform::FileParser do
         end
       end
     end
+
+    context "with replaces-base" do
+      let(:parser) do
+        described_class.new(
+          dependency_files: files,
+          source: source,
+          credentials: credentials
+        )
+      end
+      let(:files) { project_dependency_files("lockfile") }
+
+      context "when replaces-base is false" do
+        let(:credentials) do
+          [
+            {
+              "type" => "terraform_registry",
+              "host" => "private-registry.io",
+              "token" => "test_token",
+              "replaces-base" => false
+            }
+          ]
+        end
+
+        it "uses the default registry" do
+          dep_with_provider = dependencies.find { |d| d.name == "hashicorp/aws" }
+          expect(dep_with_provider).not_to be_nil
+          expect(dep_with_provider.requirements.first[:source][:registry_hostname])
+            .to eq("registry.terraform.io")
+        end
+      end
+
+      context "when replaces-base is true" do
+        let(:credentials) do
+          [
+            {
+              "type" => "terraform_registry",
+              "host" => "private-registry.io",
+              "token" => "test_token",
+              "replaces-base" => true
+            }
+          ]
+        end
+
+        it "uses the private registry as the base registry" do
+          dep_with_provider = dependencies.find { |d| d.name == "hashicorp/aws" }
+          expect(dep_with_provider).not_to be_nil
+          expect(dep_with_provider.requirements.first[:source][:registry_hostname])
+            .to eq("private-registry.io")
+        end
+      end
+    end
   end
 
   describe "#source_type" do
